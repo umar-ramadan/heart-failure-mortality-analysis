@@ -2,169 +2,117 @@
 
 **Healthcare Data Analytics Project | Python, Data Cleaning, Statistical Analysis & Machine Learning**
 
-## 1. Project Overview
+> **Disclaimer:** This project uses a publicly available, real-world clinical dataset of 299 heart failure patients (Chicco & Jurman, 2020) for educational and analytical demonstration. The findings describe observational associations within this single cohort only—they do not establish causation, constitute clinical evidence, or provide medical advice.
 
-This project investigates the clinical and demographic factors associated with mortality among patients with heart failure and evaluates how accurately these factors can predict death during follow-up.
+---
 
-Using 299 real-world patient records, I examined two questions:
+## 1. Project Overview & Business Problem
 
-1. Which clinical and demographic characteristics are associated with a higher risk of death among patients with heart failure?
-2. How accurately can these characteristics predict whether a patient dies during follow-up?
+Heart failure carries substantial mortality during follow-up, yet clinicians often lack clear risk stratification to prioritise early monitoring and intensive management for vulnerable patients.
 
-The analysis involved data cleaning, distribution assessment, hypothesis testing, effect-size analysis and logistic regression.
+Using **299 real-world clinical patient records**, this project answers two core questions:
+1. **Risk Factor Identification:** Which clinical and demographic characteristics are associated with mortality during follow-up, and how large are the practical differences?
+2. **Predictive Feasibility:** How accurately can these 11 baseline characteristics together predict whether an individual patient dies during follow-up?
 
-**Tools:** Python, pandas, NumPy, SciPy, scikit-learn, Matplotlib and Jupyter Notebook.
+**Tools & Libraries:** Python 3, pandas, NumPy, SciPy, scikit-learn, Matplotlib, Jupyter Notebook
 
-**Important:** This project uses a publicly available real-world clinical dataset. The findings describe associations within this dataset only. They do not establish causation, provide clinical evidence or constitute medical advice.
+---
 
 ## 2. Project Files
 
-- [**View Full Project Report (PDF)**](https://github.com/umar-ramadan/heart-failure-mortality-analysis/blob/main/Heart_Failure_Mortality_Analysis_Report.pdf)
-- [**View Dirty (Raw) Dataset (CSV)**](https://github.com/umar-ramadan/heart-failure-mortality-analysis/blob/main/Dirty_Heart_Failure_Mortality_Analysis_Dataset.csv)
-- [**View Cleaned Dataset (CSV)**](https://github.com/umar-ramadan/heart-failure-mortality-analysis/blob/main/Cleaned_Heart_Failure_Mortality_Analysis_Dataset.csv)
-- [**View Analysis Notebook (ipynb)**](https://github.com/umar-ramadan/heart-failure-mortality-analysis/blob/main/Heart_Failure_Mortality_Analysis_Code.ipynb)
+* [View Full Project Report (PDF)](Heart_Failure_Mortality_Analysis_Report.pdf)
+* [View Dirty (Raw) Dataset (CSV)](Dirty_Heart_Failure_Mortality_Analysis_Dataset.csv)
+* [View Cleaned Dataset (CSV)](Cleaned_Heart_Failure_Mortality_Analysis_Dataset.csv)
+* [View Analysis Notebook (ipynb)](Heart_Failure_Mortality_Analysis_Code.ipynb)
 
-## 3. Data Cleaning
+---
 
-The original dataset contained 299 patient records and 13 columns.
+## 3. Key Findings
 
-The cleaning process involved:
+### Statistical Associations (Univariate Analysis)
+Overall, **96 of 299 patients (32.1%)** died during follow-up (4 to 285 days), while **203 (67.9%)** had no recorded death. Because Shapiro–Wilk tests rejected normality ($p < 0.05$) across all six continuous variables, the rank-based **Mann–Whitney $U$ test** served as the primary test alongside Student/Welch $t$-tests:
 
-- Inspecting dataset structure, data types and descriptive statistics.
-- Checking for duplicate records.
-- Assessing data quality and consistency.
-- Identifying missing values.
-- Detecting statistical outliers using the 1.5 × IQR rule.
-- Grouping patient ages into four categories.
-- Validating the final dataset.
+| Variable | Mean (No Death) | Mean (Died) | Cohen's $d$ | Rank-Biserial $r$ | Interpretation |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **Serum creatinine (mg/dL)** | 1.18 | 1.84 | **0.66** | **0.46** | Medium effect ($p < 0.001$; strongest factor) |
+| **Ejection fraction (%)** | 40.27 | 33.47 | **-0.60** | **-0.35** | Medium effect ($p < 0.001$) |
+| **Age (years)** | 58.76 | 65.22 | **0.56** | **0.27** | Medium/small effect ($p < 0.001$) |
+| **Serum sodium (mEq/L)** | 137.22 | 135.38 | **-0.42** | **-0.26** | Small effect ($p < 0.001$) |
+| **Creatinine phosphokinase (mcg/L)** | 540 | 670 | **0.13** | **0.03** | Not significant ($p = 0.684$) |
+| **Platelets (platelets/mL)** | 266,657 | 256,381 | **-0.11** | **-0.06** | Not significant ($p = 0.426$) |
 
-No duplicate records, missing values or confirmed data-entry errors were found. A total of 85 outlying values across five variables were identified and retained because there was no evidence that they were incorrect.
+<img width="1392" height="572" alt="hf_page_18_img_1_FormXob acb77482966b44c405bc6930210e2862" src="https://github.com/user-attachments/assets/f53cafdb-c68c-4bb5-b0f1-8f56236a1ecb" />
 
-No patient records were removed or imputed.
 
-**Final dataset: 299 records and 14 columns**, including the newly created age_group variable.
+* **Categorical Factors & Age Stratification:** Derived **age group** was the only categorical variable significantly associated with mortality ($\chi^2 = 18.64, p < 0.001$, Cramér's $V = 0.250$):
+  * **40–54 years:** 23.2% mortality ($n = 95$)
+  * **55–69 years:** 28.3% mortality ($n = 127$)
+  * **70–83 years:** 44.4% mortality ($n = 63$)
+  * **84–95 years:** 71.4% mortality ($n = 14$ — interpret cautiously due to small group size)
+* **Non-Significant Comorbidities & Demographics:** Anaemia ($p = 0.307$), high blood pressure ($p = 0.214$), smoking ($p = 0.932$), diabetes ($p = 1.000$), and sex ($p = 1.000$) showed no statistically significant association with mortality in this cohort.
 
-## 4. Statistical Analysis
+### Predictive Performance (Multivariable Logistic Regression)
+A class-balanced Binary Logistic Regression model trained on 239 patients (11 baseline clinical and demographic predictors, excluding follow-up `time`) and evaluated on **60 unseen test patients** (41 no death, 19 died) achieved:
 
-I used:
+| Metric | Test Set Result | Benchmark / Context |
+| :--- | :---: | :--- |
+| **ROC-AUC** | **0.741** | Fair ranking ability above random chance (0.500) |
+| **Accuracy** | **70.0%** | Only +1.7% above the majority-class baseline (68.3%) |
+| **Recall (Died)** | **53.0%** | Identifies roughly half of actual deaths (10 of 19) |
+| **Precision (Died)** | **53.0%** | Roughly half of positive mortality flags are false alarms |
+| **Macro-F1 / Macro Recall** | **0.65 / 0.65** | Reflects strong class-0 performance (0.78) vs. class-1 (0.53) |
 
-- Descriptive statistics to summarise clinical and demographic characteristics.
-- Shapiro–Wilk tests to assess normality.
-- Levene's test to assess equality of variances.
-- Student's t-test and Welch's t-test for group comparisons.
-- Mann–Whitney U tests as the main tests for continuous variables.
-- Chi-square tests to examine associations between categorical variables and mortality.
-- Cohen's d and rank-biserial correlation to measure differences between outcome groups.
-- Cramér's V to measure associations between categorical variables.
+<img width="1392" height="518" alt="hf_page_22_img_0_FormXob 8f9321a22086c0348d0c8cba1cc03220" src="https://github.com/user-attachments/assets/21249e77-eeb5-4c3d-9232-f3103a92efc5" />
 
-## 5. Machine Learning
 
-I used Binary Logistic Regression to predict whether a patient died during follow-up.
+* **Core Takeaway:** Even when four clinical biomarkers show statistically significant, medium-sized differences between outcome groups, substantial overlap between individuals limits single-patient classification accuracy—demonstrating that **group-level association does not guarantee individual-level prediction**.
 
-The model used 11 clinical and demographic predictors:
+---
 
-- Age
-- Creatinine phosphokinase
-- Ejection fraction
-- Platelets
-- Serum creatinine
-- Serum sodium
-- Anaemia
-- Diabetes
-- High blood pressure
-- Sex
-- Smoking
+## 4. Illustrative Recommendations & Next Steps
 
-The follow-up time and derived age groups were excluded from the predictors.
+### Clinical & Analytical Recommendations (Illustrative)
+* **Prioritise Renal, Cardiac & Electrolyte Markers:** Closely monitor heart failure patients presenting with elevated **serum creatinine**, reduced **ejection fraction**, or lower **serum sodium**.
+* **Intensify Monitoring for Older Adults (70+):** Mortality rises steeply from age 70 onward, warranting structured follow-up protocols for older cohorts.
+* **Use Risk Scores as Decision Support Only:** Because the model misses ~47% of deaths on unseen data, treat predicted probabilities as a secondary risk-ranking aid alongside clinical judgement—never as a standalone triage rule.
+* **Do Not Dismiss Traditional Risk Factors:** Absence of univariate significance for diabetes, hypertension, anaemia, or smoking in a 299-patient sample does not negate their clinical importance.
 
-The dataset was divided into training (239 patients) and test (60 patients) sets using a stratified 80:20 split. The six continuous predictors were standardised using training data only.
+### Technical Next Steps
+1. **Survival Analysis:** Incorporate the `time` variable (4–285 days) using **Kaplan–Meier survival curves** and **Cox proportional hazards models** to account for variable follow-up duration.
+2. **Model Diagnostics & Threshold Tuning:** Generate ROC/Precision-Recall curves, inspect confusion matrices, and tune classification thresholds to prioritise sensitivity (recall) for mortality detection.
+3. **Multivariable Inference & Resampling:** Report adjusted odds ratios with 95% confidence intervals via `statsmodels`, benchmark tree-based ensembles (Random Forest, Gradient Boosting), and replace the single 60-patient split with stratified $k$-fold cross-validation.
+4. **External Validation:** Validate findings across larger, multi-centre cohorts enriched with heart failure etiology, medication regimens, and longitudinal lab trends.
 
-A class-balanced Logistic Regression model was used to account for the unequal distribution of the two outcome groups.
+---
 
-A majority-class baseline, which always predicts no recorded death, was used for comparison.
+## 5. Methodology & Reproducibility
 
-**Evaluation metrics:** Accuracy, precision, recall, F1-score and ROC-AUC.
+<details>
+<summary><strong>Click to expand Data Cleaning, Assumption Checks & Modelling Details</strong></summary>
 
-## 6. Key Findings
+### Data Cleaning & Validation Pipeline
+The raw dataset (`299 rows × 13 columns`) underwent a logged, non-destructive validation workflow:
+* **Data Integrity:** Confirmed **0 duplicate rows**, **0 missing values**, and valid binary coding (`0`/`1`) across all categorical fields. No records were dropped or imputed.
+* **Outlier Retention:** Flagged **85 statistical outliers** across five continuous variables using the $1.5 \times \text{IQR}$ rule—`creatinine_phosphokinase` (29), `serum_creatinine` (29), `platelets` (21), `serum_sodium` (4), and `ejection_fraction` (2)—and retained all values as clinically plausible heart failure extremes.
+* **Feature Engineering:** Created a 4-tier `age_group` variable (`40–54`, `55–69`, `70–83`, `84–95`), bringing the analytic dataset to **299 rows × 14 columns**.
 
-### Statistical Associations
+### Statistical & Machine Learning Setup
+* **Assumption Testing:** Checked within-group normality via **Shapiro–Wilk** and variance homogeneity via median-centred **Levene's test** before selecting **Mann–Whitney $U$** (with rank-biserial correlation $r$) as the primary continuous test, backed by Student/Welch $t$-tests (with pooled Cohen's $d$). Categorical variables were tested via **Chi-square** with Cramér's $V$.
+* **Preprocessing & Split:** Stratified 80:20 train-test split (`239` train / `60` test, `random_state=42`). The six continuous predictors were standardised using `StandardScaler` fit exclusively on the training set; follow-up `time` and derived `age_group` were excluded.
+* **Algorithm:** `LogisticRegression(class_weight="balanced", max_iter=1000)` benchmarked against a majority-class baseline (`DEATH_EVENT = 0`).
 
-Four of the six continuous variables differed significantly between patients who died and those with no recorded death:
+</details>
 
-| **Variable** | **Mean (No Death)** | **Mean (Died)** | **Cohen's d** |
-|---|---:|---:|---:|
-| Age (years) | 58.76 | 65.22 | 0.56 |
-| Ejection fraction (%) | 40.27 | 33.47 | -0.60 |
-| Serum creatinine (mg/dL) | 1.18 | 1.84 | 0.66 |
-| Serum sodium (mEq/L) | 137.22 | 135.38 | -0.42 |
+---
 
-All four differences were statistically significant (Mann–Whitney p < 0.001).
+## 6. Limitations
 
-Creatinine phosphokinase and platelet count showed no significant differences.
+* **Small Single-Centre Sample:** Contains 299 records from one regional hospital cohort (Faisalabad, Pakistan), limiting generalisability across broader populations.
+* **Unadjusted Follow-Up Duration:** Follow-up spans 4 to 285 days; `"No recorded death"` reflects status during observation rather than long-term survival.
+* **Univariate Confounding & Multiple Testing:** Part A tested 12 variables individually without multivariable adjustment or Bonferroni/FDR correction, and the `84–95` age bracket contained only 14 patients.
+* **Small Test Split & Single Model:** Evaluation relied on a single 60-patient hold-out split (19 deaths) without cross-validation, confidence intervals, or non-linear model comparisons.
 
-Among categorical variables, age group was the only variable significantly associated with mortality (p < 0.001; Cramér's V = 0.25).
+---
 
-Mortality increased across age groups:
-
-| **Age Group** | **Mortality Rate** |
-|---|---:|
-| 40–54 | 23.2% |
-| 55–69 | 28.3% |
-| 70–83 | 44.4% |
-| 84–95 | 71.4% |
-
-The oldest group contained only 14 patients, so its mortality estimate should be interpreted cautiously.
-
-Anaemia, diabetes, high blood pressure, sex and smoking showed no statistically significant association with mortality.
-
-### Predictive Performance
-
-The balanced Logistic Regression model achieved:
-
-| **Metric** | **Result** |
-|---|---:|
-| Accuracy | 70.0% |
-| Macro-F1 | 0.65 |
-| Macro Recall | 0.65 |
-| ROC-AUC | 0.741 |
-
-The majority-class baseline achieved 68.3% accuracy.
-
-**Recall by patient outcome:**
-
-| **Outcome** | **Recall** |
-|---|---:|
-| No recorded death | 78% |
-| Died | 53% |
-
-The model identified approximately half of the patients who died during follow-up. Its accuracy was only 1.7 percentage points higher than the baseline.
-
-**Conclusion:** The model showed some ability to distinguish between the two outcome groups, but its predictive performance was modest and insufficient for reliably identifying individual patient outcomes.
-
-## 7. Limitations
-
-- The dataset contains only 299 patient records from one source.
-- The findings are observational and do not establish causation.
-- Follow-up periods varied between 4 and 285 days.
-- Statistical comparisons were conducted one variable at a time without adjustment for other factors.
-- No correction for multiple testing was applied.
-- The oldest age group contained only 14 patients.
-- The model was evaluated using one train-test split, with only 60 test patients.
-- No cross-validation or confidence intervals were used.
-- Only Logistic Regression was evaluated.
-- Extreme values were retained but not independently verified against original patient records.
-- No external validation using data from another hospital was performed.
-
-## 8. Conclusion
-
-Four clinical characteristics—age, ejection fraction, serum creatinine and serum sodium—showed statistically significant differences between patients who died and those with no recorded death.
-
-Age group was also significantly associated with mortality, while the other categorical characteristics showed no significant associations.
-
-However, the Logistic Regression model achieved only 70.0% accuracy compared with the 68.3% baseline, with a recall of 53% for patients who died.
-
-The project demonstrates an important distinction: **identifying factors associated with mortality does not necessarily mean those factors can accurately predict an individual patient's outcome.**
-
-## Disclaimer
-
-This project uses a publicly available real-world clinical dataset for educational and analytical demonstration. The findings describe patterns within the dataset only. They do not establish causation, constitute clinical evidence or provide medical advice. The model must not be used to make patient-care decisions.
+**Author:** Nrs Umar Ramadan — Healthcare / Clinical Data Analyst | Registered Nurse  
+**Connect:** [LinkedIn](https://www.linkedin.com/in/umar-ramadan-b11a1a445) | [Email](mailto:umarramadan206@gmail.com)
